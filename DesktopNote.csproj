@@ -100,12 +100,19 @@
       <DependentUpon>Win_Format.xaml</DependentUpon>
     </Compile>
     <Compile Include="GetCurrentMonitor.cs" />
+    <Compile Include="NoteGroups.cs" />
+    <Compile Include="Markdown\MarkdownParser.cs" />
+    <Compile Include="Markdown\MarkdownRenderer.cs" />
     <Compile Include="RoundedWindow.cs" />
     <Compile Include="Win_Options.xaml.cs">
       <DependentUpon>Win_Options.xaml</DependentUpon>
     </Compile>
     <Compile Include="Win_Search.xaml.cs">
       <DependentUpon>Win_Search.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Win_Group.xaml.cs">
+      <DependentUpon>Win_Group.xaml</DependentUpon>
+      <SubType>Code</SubType>
     </Compile>
     <Page Include="Win_Format.xaml">
       <SubType>Designer</SubType>
@@ -135,11 +142,23 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="Themes\Tokens.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Themes\Controls.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="Win_Options.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Win_Search.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Win_Group.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

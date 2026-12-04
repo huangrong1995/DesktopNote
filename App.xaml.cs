@@ -21,7 +21,10 @@ namespace DesktopNote
         public static Win_Format FormatWindow;
         public static Win_Search SearchWindow;
         public static Win_Options OptionsWindow;
+        public static Win_Group GroupWindow;
         public static Rect CurrScrnRect;
+        /// <summary>Set while Quit() walks the notes, so closing them does not re-layout piles.</summary>
+        internal static bool Quitting;
         //internal const int MaxWindowCount = 2;//need to set this to 4 while debugging if you use live debug toolbar in vs2015.
         public const string MutexString = @"{39622D35-176E-453D-B1FD-E4EC1EAF31DC}";
         private System.Threading.Mutex mtx;
@@ -30,10 +33,52 @@ namespace DesktopNote
         [DllImport("shlwapi.dll")]
         private static extern bool PathIsNetworkPath(string pszPath);
 
+        /// <summary>
+        /// Crash/startup log next to the exe. Kept deliberately dumb: when the app dies silently
+        /// this file is the only way to tell a real crash from the single-instance exit.
+        /// </summary>
+        private static string LogFile
+        {
+            get {
+                try { return Path.Combine(AppRootDir, "DesktopNote.log"); }
+                catch { return null; }
+            }
+        }
+
+        internal static void Log(string message)
+        {
+            Debug.Print(message);
+            var path = LogFile;
+            if (path == null) return;
+            try {
+                File.AppendAllText(path, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + "  " + message + Environment.NewLine);
+            }
+            catch { }
+        }
+
+        internal static void LogCrash(Exception ex, string stage)
+        {
+            Log("[EXCEPTION] " + stage + Environment.NewLine + (ex == null ? "(null)" : ex.ToString()));
+        }
+
         private void RunCheck(object sender1, StartupEventArgs e1)
         {
+            //log everything that escapes, so a silent death can be told apart from a normal exit
+            DispatcherUnhandledException += (s, e) => {
+                LogCrash(e.Exception, "dispatcher");
+                //a broken event handler must not take the whole note down - keep running and log it
+                e.Handled = true;
+            };
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => LogCrash(e.ExceptionObject as Exception, "appdomain");
+            TaskScheduler.UnobservedTaskException += (s, e) => {
+                LogCrash(e.Exception, "task");
+                e.SetObserved();
+            };
+            Log($"start v{Assembly.GetName().Version} pid={Process.GetCurrentProcess().Id}");
+
             //check if app is already running
             if (SingleInstance.CheckExist(MutexString, ref mtx)) {
+                Log("another instance is running - asking it to show its notes, then exit");
                 SingleInstance.SendNotifyMessage(SingleInstance.HWND_BROADCAST, SingleInstance.RegisteredWM, IntPtr.Zero, IntPtr.Zero);
                 Current.Shutdown();
                 return;
@@ -113,14 +158,24 @@ namespace DesktopNote
 
             //load notes
             foreach (var path in Setting.NoteList.Cast<string>().ToArray()) {
-                Helpers.OpenNote(path)?.Show();
+                try {
+                    Helpers.OpenNote(path)?.Show();
+                }
+                catch (Exception ex) {
+                    LogCrash(ex, "open note: " + path);
+                }
             }
 
+            Log($"{MainWindows.Count} note window(s) opened");
             if (MainWindows.Count == 0) Helpers.NewNote();
+
+            //stacks can only be laid out once every note exists
+            NoteGroups.ApplyAll();
         }
 
         public async static void Quit()
         {
+            Quitting = true;
             //update notelist
             Setting.NoteList.Clear();
             Setting.NoteList.AddRange(MainWindows.Select(w => w.CurrentSetting.Doc_Location).ToArray());
@@ -135,6 +190,7 @@ namespace DesktopNote
 
         protected override void OnExit(ExitEventArgs e)
         {
+            Log($"exit, code={e.ApplicationExitCode}");
             base.OnExit(e);
             mtx?.Close();
         }

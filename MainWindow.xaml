@@ -3,71 +3,165 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:local="clr-namespace:DesktopNote"
-        Title="Desktop Note" Height="350" Width="300" ShowInTaskbar="False" AllowsTransparency="True" WindowStyle="None" Background="{x:Null}"
+        Title="Desktop Note" Height="350" Width="300" MinWidth="190" MinHeight="120"
+        ShowInTaskbar="False" AllowsTransparency="True" WindowStyle="None" Background="{x:Null}"
         ResizeMode="CanResizeWithGrip" UseLayoutRounding="True" AllowDrop="True" PreviewDragOver="RTB_Main_PreviewDrag"
-        MouseEnter="Win_Main_MouseEnter" Loaded="Win_Main_Loaded">
-    <!--<Window.CacheMode>
-        <BitmapCache/>
-    </Window.CacheMode>-->
+        MouseEnter="Win_Main_MouseEnter" Loaded="Win_Main_Loaded" PreviewMouseDown="Win_Main_PreviewMouseDown"
+        TextOptions.TextFormattingMode="Display">
     <Window.Resources>
         <ContextMenu x:Key="TrayMenu">
             <MenuItem Header="{StaticResource menu_newnote}" Click="TM_NewNote_Click"/>
             <MenuItem Header="{StaticResource menu_opennote}" Click="TM_OpenNote_Click"/>
+            <Separator/>
+            <MenuItem Header="{StaticResource menu_stack_all}" Click="TM_StackAll_Click"/>
+            <MenuItem Header="{StaticResource menu_unstack_all}" Click="TM_UnstackAll_Click"/>
+            <Separator/>
             <MenuItem Header="{StaticResource menu_reset_positions}" Click="TM_ResetPos_Click"/>
             <MenuItem Header="{StaticResource menu_exit}" Click="TM_Exit_Click"/>
         </ContextMenu>
         <local:ThicknessConverter x:Key="ThicknessConverter"/>
+        <Style TargetType="{x:Type ScrollBar}" BasedOn="{StaticResource ThinScrollBar}"/>
     </Window.Resources>
-    <Grid>
-        <Rectangle x:Name="Rec_BG" Fill="#FFFFF7C5" Margin="10" RadiusX="12" RadiusY="12"
-                   MouseLeftButtonDown="Rec_BG_MouseLeftButtonDown" MouseLeftButtonUp="Rec_BG_MouseLeftButtonUp" MouseMove="Rec_BG_MouseMove" Cursor="SizeAll">
-            <Rectangle.Effect>
-                <DropShadowEffect ShadowDepth="0" BlurRadius="8"/>
-            </Rectangle.Effect>
-        </Rectangle>
-        <RichTextBox x:Name="RTB_Main" Margin="20" Background="{x:Null}" BorderBrush="{x:Null}" AcceptsTab="True" BorderThickness="0" IsInactiveSelectionHighlightEnabled="True"
-                     TextChanged="RTB_Main_TextChanged" PreviewKeyDown="RTB_Main_PreviewKeyDown" PreviewMouseWheel="RTB_Main_PreviewMouseWheel"
-                     GotKeyboardFocus="RTB_Main_GotKeyboardFocus" AllowDrop="True"
-                     PreviewDragOver="RTB_Main_PreviewDrag" PreviewDrop="RTB_Main_PreviewDrop"
-                     ContextMenuOpening="RTB_Main_ContextMenuOpening" PreviewMouseDown="RTB_Main_PreviewMouseDown">
-            <!--<wtk:RichTextBoxFormatBarManager.FormatBar>
-                <wtk:RichTextBoxFormatBar/>
-            </wtk:RichTextBoxFormatBarManager.FormatBar>-->
-            <RichTextBox.Resources>
-                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{StaticResource {x:Static SystemColors.HighlightColorKey}}"/>
-                <Style TargetType="{x:Type List}">
-                    <Setter Property="Margin" Value="0"/>
-                    <Setter Property="Padding" Value="{Binding
-                        RelativeSource={RelativeSource AncestorType=RichTextBox}, Path=FontSize, Mode=OneWay,
-                        Converter={StaticResource ThicknessConverter}, ConverterParameter='1.5 0 0 0'}"/>
-                    <!--marker padding according to the type of the marker. if the marker is not a fixed length character, give more space to the marker-->
-                    <Style.Triggers>
-                        <Trigger Property="MarkerStyle" Value="Decimal">
-                            <Setter Property="Padding" Value="{Binding
-                                RelativeSource={RelativeSource AncestorType=RichTextBox}, Path=FontSize, Mode=OneWay,
-                                Converter={StaticResource ThicknessConverter}, ConverterParameter='2.5 0 0 0'}"/>
-                        </Trigger>
-                    </Style.Triggers>
-                </Style>
-                <Style TargetType="{x:Type Paragraph}">
-                    <Setter Property="Margin" Value="0"/>
-                </Style>
-            </RichTextBox.Resources>
-            <RichTextBox.ContextMenu>
-                <!--this is necessary for not showing the default menu.-->
-                <ContextMenu/>
-            </RichTextBox.ContextMenu>
 
-            <FlowDocument>
-                <List>
-                    <ListItem>
-                        <Paragraph>
-                            <Run Text="{StaticResource default_note_text}"/>
-                        </Paragraph>
-                    </ListItem>
-                </List>
-            </FlowDocument>
-        </RichTextBox>
-        <TextBlock x:Name="TB_Status" Text="{StaticResource status_saved}" Margin="18" VerticalAlignment="Bottom" HorizontalAlignment="Right" Opacity="0.5" FontStyle="Italic" FontSize="10" Visibility="Hidden"/>
+    <Grid>
+        <!-- the note itself: paper, hairline, shadow and drag surface -->
+        <Border x:Name="Rec_BG" Style="{StaticResource NoteCard}" Margin="14"
+                MouseLeftButtonDown="Rec_BG_MouseLeftButtonDown" MouseLeftButtonUp="Rec_BG_MouseLeftButtonUp"
+                MouseMove="Rec_BG_MouseMove" LostMouseCapture="Rec_BG_LostMouseCapture" AllowDrop="True">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- header: drag grip, title and view controls; the whole strip drags the note -->
+                <Grid Grid.Row="0" Height="{StaticResource Note.HeaderHeight}" Margin="10,2,8,0"
+                      Background="Transparent" Cursor="SizeAll">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ContentControl Grid.Column="0" Style="{StaticResource NoteGrip}" Margin="4,0,8,0"/>
+
+                    <TextBlock x:Name="TB_Title" Grid.Column="1" Style="{StaticResource NoteHeaderText}"
+                               Margin="0,0,8,0" Text=""/>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="Btn_Group" Style="{StaticResource NoteChipButton}" MinWidth="34" Padding="6,0"
+                                Margin="0,0,3,0" Click="Btn_Group_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse x:Name="Dot_Group" Width="7" Height="7" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TB_Group" Text="" MaxWidth="62" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="Btn_Preview" Style="{StaticResource NoteIconButton}" Margin="0,0,3,0"
+                                Visibility="Collapsed" Click="Btn_Preview_Click">
+                            <Grid>
+                                <!-- eye: currently previewing, press to edit -->
+                                <Path x:Name="Icon_Preview" Width="16" Height="16" Stretch="Uniform"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round"
+                                      Data="M1.2,8 C3.4,4.3 5.9,3 8,3 C10.1,3 12.6,4.3 14.8,8 C12.6,11.7 10.1,13 8,13 C5.9,13 3.4,11.7 1.2,8 Z M6,8 A2,2 0 1 1 10,8 A2,2 0 1 1 6,8 Z"/>
+                                <!-- pencil: currently editing, press to preview -->
+                                <Path x:Name="Icon_Edit" Width="16" Height="16" Stretch="Uniform" Visibility="Collapsed"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round"
+                                      Data="M2.6,13.4 L3.3,10.5 L10.6,3.2 A1.5,1.5 0 0 1 12.8,5.4 L5.5,12.7 Z M9.4,4.4 L11.6,6.6"/>
+                            </Grid>
+                        </Button>
+                        <Button x:Name="Btn_Mode" Style="{StaticResource NoteChipButton}" Content="Aa"
+                                MinWidth="34" Padding="6,0" Margin="0,0,3,0" Click="Btn_Mode_Click"/>
+                        <Button x:Name="Btn_More" Style="{StaticResource NoteIconButton}" Click="Btn_More_Click">
+                            <Path Width="16" Height="16" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Data="M3.5,8 L3.52,8 M8,8 L8.02,8 M12.5,8 L12.52,8"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- hairline that separates the header from the paper -->
+                <Border Grid.Row="0" Height="1" VerticalAlignment="Bottom" Margin="12,0"
+                        Background="{DynamicResource Note.Divider}" Opacity="0.45" IsHitTestVisible="False"/>
+
+                <!-- content: rich text / markdown source / markdown preview -->
+                <Grid Grid.Row="1" Margin="16,8,12,14">
+                    <RichTextBox x:Name="RTB_Main" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0"
+                                 Padding="0" AcceptsTab="True" IsInactiveSelectionHighlightEnabled="True"
+                                 TextChanged="RTB_Main_TextChanged" PreviewKeyDown="RTB_Main_PreviewKeyDown"
+                                 PreviewMouseWheel="RTB_Main_PreviewMouseWheel" GotKeyboardFocus="RTB_Main_GotKeyboardFocus"
+                                 AllowDrop="True" PreviewDragOver="RTB_Main_PreviewDrag" PreviewDrop="RTB_Main_PreviewDrop"
+                                 ContextMenuOpening="RTB_Main_ContextMenuOpening"
+                                 VerticalScrollBarVisibility="Auto">
+                        <RichTextBox.Resources>
+                            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{StaticResource {x:Static SystemColors.HighlightColorKey}}"/>
+                            <Style TargetType="{x:Type List}">
+                                <Setter Property="Margin" Value="0"/>
+                                <Setter Property="Padding" Value="{Binding
+                                    RelativeSource={RelativeSource AncestorType=RichTextBox}, Path=FontSize, Mode=OneWay,
+                                    Converter={StaticResource ThicknessConverter}, ConverterParameter='1.5 0 0 0'}"/>
+                                <!--marker padding according to the type of the marker. if the marker is not a fixed length character, give more space to the marker-->
+                                <Style.Triggers>
+                                    <Trigger Property="MarkerStyle" Value="Decimal">
+                                        <Setter Property="Padding" Value="{Binding
+                                            RelativeSource={RelativeSource AncestorType=RichTextBox}, Path=FontSize, Mode=OneWay,
+                                            Converter={StaticResource ThicknessConverter}, ConverterParameter='2.5 0 0 0'}"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                            <Style TargetType="{x:Type Paragraph}">
+                                <Setter Property="Margin" Value="0"/>
+                            </Style>
+                        </RichTextBox.Resources>
+                        <RichTextBox.ContextMenu>
+                            <!--this is necessary for not showing the default menu.-->
+                            <ContextMenu/>
+                        </RichTextBox.ContextMenu>
+
+                        <FlowDocument>
+                            <List>
+                                <ListItem>
+                                    <Paragraph>
+                                        <Run Text="{StaticResource default_note_text}"/>
+                                    </Paragraph>
+                                </ListItem>
+                            </List>
+                        </FlowDocument>
+                    </RichTextBox>
+
+                    <TextBlock x:Name="TB_Placeholder" Style="{StaticResource NotePlaceholder}"
+                               Text="{StaticResource placeholder_note}" Visibility="Collapsed"/>
+
+                    <TextBox x:Name="TB_Md" Style="{StaticResource NoteSourceTextBox}" Visibility="Collapsed"
+                             AllowDrop="True" TextChanged="TB_Md_TextChanged" PreviewMouseWheel="TB_Md_PreviewMouseWheel"
+                             PreviewKeyDown="TB_Md_PreviewKeyDown" PreviewDrop="TB_Md_PreviewDrop"
+                             PreviewDragOver="RTB_Main_PreviewDrag"/>
+
+                    <FlowDocumentScrollViewer x:Name="FDV_Preview" Style="{StaticResource NotePreviewViewer}"
+                                              Visibility="Collapsed" PreviewMouseWheel="FDV_Preview_PreviewMouseWheel"
+                                              PreviewMouseLeftButtonDown="FDV_Preview_PreviewMouseDown"/>
+                </Grid>
+
+                <!-- save indicator -->
+                <Border x:Name="BD_Status" Grid.Row="1" Style="{StaticResource NoteStatusPill}"
+                        Margin="0,0,26,8" Visibility="Hidden">
+                    <TextBlock x:Name="TB_Status" Style="{StaticResource NoteStatusText}" Text=""/>
+                </Border>
+
+                <!-- corner grip: the only resize affordance of a chrome-less note -->
+                <Border x:Name="Grip_Resize" Grid.Row="1" Style="{StaticResource NoteResizeGrip}" Margin="0,0,1,1"
+                        MouseLeftButtonDown="Grip_MouseLeftButtonDown" MouseMove="Grip_MouseMove"
+                        MouseLeftButtonUp="Grip_MouseLeftButtonUp" LostMouseCapture="Grip_LostMouseCapture">
+                    <Path Data="M3,15 L15,3 M7,15 L15,7 M11,15 L15,11" Stretch="Uniform"
+                          Stroke="{DynamicResource Note.InkSoft}" StrokeThickness="1.2"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="4"/>
+                </Border>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

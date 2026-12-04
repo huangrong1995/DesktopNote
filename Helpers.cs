@@ -50,11 +50,13 @@ namespace DesktopNote
         }
 
 
-        internal static MainWindow NewNote(Setting refSetting = null)
+        internal static MainWindow NewNote(Setting refSetting = null, string group = null)
         {
             var win = new MainWindow(new Setting(Setting.NoteFlag.CreateNew, refSetting));
             win.Show();
             win.Top += 20d; win.Left += 20d;
+            //joining a group can pull the new note into a stack, so do it before the first save
+            if (!string.IsNullOrWhiteSpace(group)) NoteGroups.SetGroup(win, group);
             SaveNote(win);
             return win;
         }
@@ -118,6 +120,23 @@ namespace DesktopNote
                     }
                 }
 
+                //markdown notes store their source as plain text after a marker line
+                if (startPos != -1) {
+                    fs.Position = startPos;
+                    string firstLine;
+                    using (var sr = new StreamReader(fs, Encoding.UTF8, false, 1024, true)) {
+                        firstLine = sr.ReadLine();
+                    }
+                    if (firstLine != null && firstLine.Trim() == Setting.MarkdownMark) {
+                        fs.Position = startPos;
+                        using (var sr = new StreamReader(fs, Encoding.UTF8, false, 1024, true)) {
+                            sr.ReadLine();
+                            win.SetMarkdownContent(sr.ReadToEnd());
+                        }
+                        return true;
+                    }
+                }
+
                 var tr = new TextRange(win.RTB_Main.Document.ContentStart, win.RTB_Main.Document.ContentEnd);
                 if (startPos == -1) {
                     //try reading entire file as XamlPackage for backward compatibility
@@ -164,15 +183,24 @@ namespace DesktopNote
                     // write contents to file
                     data = Encoding.UTF8.GetBytes(Setting.ContentBeginMark + "\r\n");
                     fs.Write(data, 0, data.Length);
-                    using (var ms = new MemoryStream()) {
-                        tr.Save(ms, DataFormats.XamlPackage, true);
-                        ms.WriteTo(fs);
+                    if (win.CurrentSetting.Format == Setting.NoteFormat.Markdown) {
+                        data = Encoding.UTF8.GetBytes(Setting.MarkdownMark + "\r\n");
+                        fs.Write(data, 0, data.Length);
+                        data = new UTF8Encoding(false).GetBytes(win.MarkdownSource ?? string.Empty);
+                        fs.Write(data, 0, data.Length);
+                    }
+                    else {
+                        using (var ms = new MemoryStream()) {
+                            tr.Save(ms, DataFormats.XamlPackage, true);
+                            ms.WriteTo(fs);
+                        }
                     }
                     fs.Flush();
                 }
 
                 //write text content to file
-                File.WriteAllText(win.CurrentSetting.Bak_Location, tr.Text);
+                File.WriteAllText(win.CurrentSetting.Bak_Location,
+                    win.CurrentSetting.Format == Setting.NoteFormat.Markdown ? (win.MarkdownSource ?? string.Empty) : tr.Text);
                 statusText = (string)App.Res["status_saved"];
 
                 //save app settings
@@ -186,8 +214,7 @@ namespace DesktopNote
                 Monitor.Exit(win.lock_save);
             }
 
-            win.TB_Status.Text = statusText;
-            win.TB_Status.Visibility = Visibility.Visible;
+            win.SetStatus(statusText);
             return exMsg;
         }
 

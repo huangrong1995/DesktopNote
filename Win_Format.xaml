@@ -5,150 +5,173 @@
         xmlns:wtk="http://schemas.xceed.com/wpf/xaml/toolkit"
         x:Class="DesktopNote.Win_Format" x:Name="FB1"
         CloseBehavior="FadeOutAndHide" Focusable="False" SizeToContent="WidthAndHeight"
-        UseLayoutRounding="True" FontSize="10" ShowInTaskbar="False" ShowActivated="False" ButtonCloseVisible="False"
+        UseLayoutRounding="True" FontSize="10" ShowInTaskbar="False" ShowActivated="False"
+        ButtonCloseVisible="False" CornerRadius="10" Background="{DynamicResource Panel.Bg}"
         Topmost="True" ResizeMode="NoResize" FadingIn="FB1_FadingIn" Loaded="FB1_Loaded">
-    <Grid x:Name="Grid_Controls">
-        <Grid.Resources>
-            <Style TargetType="{x:Type Button}" BasedOn="{StaticResource ContentControlBaseStyle}">
-                <Setter Property="HorizontalAlignment" Value="Center"/>
-                <Setter Property="VerticalAlignment" Value="Center"/>
-                <Setter Property="CommandTarget" Value="{Binding RTB_Main, ElementName=FB1, Mode=OneWay}"/>
-                <Style.Triggers>
-                    <Trigger Property="IsPressed" Value="True">
-                        <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}"/>
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
-            <Style TargetType="{x:Type ContentControl}" BasedOn="{StaticResource ContentControlBaseStyle}">
-                <Setter Property="Padding" Value="0"/>
-                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                <Setter Property="VerticalContentAlignment" Value="Center"/>
-            </Style>
 
-            <wtk:ColorPicker x:Key="CP_Main" x:Shared="False" Width="24" Height="24" ColorMode="ColorCanvas" BorderThickness="0"
-                             ShowRecentColors="True" SelectedColorChanged="ColorChange" SelectedColor="Black" ShowDropDownButton="False"
-                             VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch">
-            </wtk:ColorPicker>
-        </Grid.Resources>
+    <l:RoundedWindow.Resources>
+        <wtk:ColorPicker x:Key="CP_Main" x:Shared="False" Width="16" Height="16" ColorMode="ColorCanvas" BorderThickness="0"
+                         ShowRecentColors="True" SelectedColorChanged="ColorChange" SelectedColor="Black" ShowDropDownButton="False"
+                         VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch"/>
+    </l:RoundedWindow.Resources>
 
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition/>
-            <ColumnDefinition/>
-            <ColumnDefinition/>
-            <ColumnDefinition/>
-            <ColumnDefinition/>
-            <ColumnDefinition/>
-            <ColumnDefinition/>
-        </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <StackPanel Width="214">
+        <!-- ============ file name ============ -->
+        <Grid Margin="1,0,1,3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
 
-        <ContentControl Grid.Column="0" Grid.Row="0" Grid.ColumnSpan="6">
-            <wtk:WatermarkTextBox x:Name="WTB_FileName" BorderThickness="0" KeepWatermarkOnGotFocus="True" VerticalContentAlignment="Center"
-                                  Height="{Binding ActualHeight, Mode=OneWay, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type ContentControl}}}"
-                                  Width="164" TextChanged="WTB_FileName_TextChanged" Watermark="{StaticResource label_filename}">
-                <wtk:WatermarkTextBox.WatermarkTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding}" Foreground="Gray"/>
-                    </DataTemplate>
-                </wtk:WatermarkTextBox.WatermarkTemplate>
-            </wtk:WatermarkTextBox>
-        </ContentControl>
-        <Button Grid.Column="6" Grid.Row="0" ToolTip="{StaticResource tooltip_find}" Click="Find">
-            <Image Stretch="None" Source="Resources/FindText.ico"/>
-        </Button>
+            <Border Grid.Column="0" Background="{DynamicResource Panel.Field}" CornerRadius="7"
+                    Padding="7,0" Margin="0,0,3,0" SnapsToDevicePixels="True">
+                <wtk:WatermarkTextBox x:Name="WTB_FileName" BorderThickness="0" Background="Transparent"
+                                      Foreground="{DynamicResource Panel.Text}" FontFamily="{StaticResource UiFont}"
+                                      FontSize="10.5" Height="26" Padding="0" VerticalContentAlignment="Center"
+                                      KeepWatermarkOnGotFocus="True" TextChanged="WTB_FileName_TextChanged"
+                                      Watermark="{StaticResource label_filename}">
+                    <wtk:WatermarkTextBox.WatermarkTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Foreground="{DynamicResource Panel.TextSoft}"/>
+                        </DataTemplate>
+                    </wtk:WatermarkTextBox.WatermarkTemplate>
+                </wtk:WatermarkTextBox>
+            </Border>
 
-        <Button Grid.Column="0" Grid.Row="1" Command="Undo" ToolTip="{StaticResource tooltip_undo}">
-            <Image Stretch="None" Source="Resources/Undo.ico"/>
-        </Button>
-        <Button Grid.Column="1" Grid.Row="1" Command="Redo" ToolTip="{StaticResource tooltip_redo}">
-            <Image Stretch="None" Source="Resources/Redo.ico"/>
-        </Button>
-        <Button Grid.Column="2" Grid.Row="1" Command="Copy" ToolTip="{StaticResource tooltip_copy}">
-            <Image Stretch="None" Source="Resources/Copy.ico"/>
-        </Button>
-        <Button Grid.Column="3" Grid.Row="1" Command="Cut" ToolTip="{StaticResource tooltip_cut}">
-            <Image Stretch="None" Source="Resources/Cut.ico"/>
-        </Button>
-        <Button Grid.Column="4" Grid.Row="1" Command="Paste" ToolTip="{StaticResource tooltip_paste}">
-            <Image Stretch="None" Source="Resources/Paste.ico"/>
-        </Button>
-        <Button Grid.Column="5" Grid.Row="1" ToolTip="{StaticResource tooltip_paste_text}" Click="PasteAsText">
-            <Image Stretch="None" Source="Resources/PasteTextOnly.ico"/>
-        </Button>
-        <Button Grid.Column="6" Grid.Row="1" Click="ToggleHighlight" ToolTip="{StaticResource tooltip_highlight}">
-            <Image Stretch="None" Source="Resources/TextHighlightColorPicker.ico"/>
-        </Button>
+            <Button Grid.Column="1" Style="{StaticResource PanelChip}" ToolTip="{StaticResource tooltip_find}" Click="Find">
+                <Path Width="15" Height="15" Stretch="Uniform"
+                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                      StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                      Data="M3,7 A4,4 0 1 1 11,7 A4,4 0 1 1 3,7 Z M10.3,10.3 L13.6,13.6"/>
+            </Button>
+        </Grid>
 
-        <Button Grid.Column="0" Grid.Row="2" Command="ToggleBold" ToolTip="{StaticResource tooltip_bold}">
-            <Image Stretch="None" Source="Resources/Bold.ico"/>
-        </Button>
-        <Button Grid.Column="1" Grid.Row="2" Command="ToggleItalic" ToolTip="{StaticResource tooltip_italic}">
-            <Image Stretch="None" Source="Resources/Italic.ico"/>
-        </Button>
-        <Button Grid.Column="2" Grid.Row="2" Command="ToggleUnderline" ToolTip="{StaticResource tooltip_underline}">
-            <Image Stretch="None" Source="Resources/Underline.ico"/>
-        </Button>
-        <Button Grid.Column="3" Grid.Row="2" Click="ToggleStrike" ToolTip="{StaticResource tooltip_strikethrough}">
-            <Image Stretch="None" Source="Resources/Strikethrough.ico"/>
-        </Button>
-        <ContentControl Grid.Column="4" Grid.Row="2" x:Name="CP_Font" Content="{StaticResource CP_Main}" ToolTip="{StaticResource tooltip_font_color}"/>
-        <ContentControl Grid.Column="5" Grid.Row="2" x:Name="CP_Back" Content="{StaticResource CP_Main}" ToolTip="{StaticResource tooltip_back_color}"/>
-        <ContentControl Grid.Column="6" Grid.Row="2" x:Name="CP_Paper" Content="{StaticResource CP_Main}" ToolTip="{StaticResource tooltip_paper_color}"/>
-        <ContentControl Grid.Column="0" Grid.Row="3" Grid.ColumnSpan="4" Width="108">
-            <ComboBox x:Name="CB_Font" IsEditable="True" SelectedValuePath="Content" BorderThickness="0"
-                      Height="{Binding ActualHeight, Mode=OneWay, RelativeSource={RelativeSource AncestorType={x:Type ContentControl}}}"
-                      VerticalContentAlignment="Center" SelectionChanged="CB_Font_SelectionChanged"/>
-        </ContentControl>
-        <Button Grid.Column="6" Grid.Row="3" Click="IncreaseSize" ToolTip="{StaticResource tooltip_increase_size}">
-            <Image Stretch="None" Source="Resources/SizeIncrease.ico"/>
-        </Button>
-        <Button Grid.Column="4" Grid.Row="3" Command="IncreaseIndentation" ToolTip="{StaticResource tooltip_increase_indent}">
-            <Image Stretch="None" Source="Resources/IndentIncrease.ico"/>
-        </Button>
-        <Button Grid.Column="5" Grid.Row="3" Command="DecreaseIndentation" ToolTip="{StaticResource tooltip_decrease_indent}">
-            <Image Stretch="None" Source="Resources/IndentDecrease.ico"/>
-        </Button>
+        <!-- ============ rich text controls ============ -->
+        <StackPanel x:Name="Grid_Rich">
+            <TextBlock Style="{StaticResource PanelCaption}" Text="{StaticResource panel_caption_edit}"/>
+            <UniformGrid Columns="7">
+                <Button Style="{StaticResource PanelChip}" Command="Undo" ToolTip="{StaticResource tooltip_undo}">
+                    <Image Source="Resources/Undo.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" Command="Redo" ToolTip="{StaticResource tooltip_redo}">
+                    <Image Source="Resources/Redo.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" Command="Copy" ToolTip="{StaticResource tooltip_copy}">
+                    <Image Source="Resources/Copy.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" Command="Cut" ToolTip="{StaticResource tooltip_cut}">
+                    <Image Source="Resources/Cut.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" Command="Paste" ToolTip="{StaticResource tooltip_paste}">
+                    <Image Source="Resources/Paste.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" ToolTip="{StaticResource tooltip_paste_text}" Click="PasteAsText">
+                    <Image Source="Resources/PasteTextOnly.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" ToolTip="{StaticResource tooltip_highlight}" Click="ToggleHighlight">
+                    <Image Source="Resources/TextHighlightColorPicker.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+            </UniformGrid>
 
-        <Button Grid.Column="6" Grid.Row="4" Click="DecreaseSize" ToolTip="{StaticResource tooltip_decrease_size}">
-            <Image Stretch="None" Source="Resources/SizeDecrease.ico"/>
-        </Button>
-        <Button Grid.Column="0" Grid.Row="4" Command="ToggleBullets" ToolTip="{StaticResource tooltip_bullets}">
-            <Image Stretch="None" Source="Resources/Bullets.ico"/>
-        </Button>
-        <Button Grid.Column="1" Grid.Row="4" Command="ToggleNumbering" ToolTip="{StaticResource tooltip_numbering}">
-            <Image Stretch="None" Source="Resources/Numbering.ico"/>
-        </Button>
-        <Button Grid.Column="2" Grid.Row="4" Command="AlignLeft" ToolTip="{StaticResource tooltip_align_left}">
-            <Image Stretch="None" Source="Resources/AlignLeft.ico"/>
-        </Button>
-        <Button Grid.Column="3" Grid.Row="4" Command="AlignCenter" ToolTip="{StaticResource tooltip_align_center}">
-            <Image Stretch="None" Source="Resources/AlignCenter.ico"/>
-        </Button>
-        <Button Grid.Column="4" Grid.Row="4" Command="AlignRight" ToolTip="{StaticResource tooltip_align_right}">
-            <Image Stretch="None" Source="Resources/AlignRight.ico"/>
-        </Button>
-        <Button Grid.Column="5" Grid.Row="4" Command="AlignJustify" ToolTip="{StaticResource tooltip_align_justify}">
-            <Image Stretch="None" Source="Resources/AlignJustify.ico"/>
-        </Button>
+            <TextBlock Style="{StaticResource PanelCaption}" Text="{StaticResource panel_caption_format}"/>
+            <UniformGrid Columns="7">
+                <Button Style="{StaticResource PanelChip}" Command="ToggleBold" ToolTip="{StaticResource tooltip_bold}">
+                    <Image Source="Resources/Bold.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" Command="ToggleItalic" ToolTip="{StaticResource tooltip_italic}">
+                    <Image Source="Resources/Italic.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" Command="ToggleUnderline" ToolTip="{StaticResource tooltip_underline}">
+                    <Image Source="Resources/Underline.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" ToolTip="{StaticResource tooltip_strikethrough}" Click="ToggleStrike">
+                    <Image Source="Resources/Strikethrough.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <ContentControl x:Name="CP_Font" Style="{StaticResource PanelColorSlot}" Content="{StaticResource CP_Main}" ToolTip="{StaticResource tooltip_font_color}"/>
+                <ContentControl x:Name="CP_Back" Style="{StaticResource PanelColorSlot}" Content="{StaticResource CP_Main}" ToolTip="{StaticResource tooltip_back_color}"/>
+                <ContentControl x:Name="CP_Paper" Style="{StaticResource PanelColorSlot}" Content="{StaticResource CP_Main}" ToolTip="{StaticResource tooltip_paper_color}"/>
+            </UniformGrid>
 
-        <UniformGrid Grid.Column="0" Grid.Row="5" Grid.ColumnSpan="7" Grid.RowSpan="1" Rows="1">
-            <Button Content="{StaticResource menu_newnote}" Click="Button_NewNote_Click" HorizontalAlignment="Stretch"/>
-            <Button Content="{StaticResource menu_opennote}" Click="Button_OpenNote_Click" HorizontalAlignment="Stretch"/>
-            <Button Content="{StaticResource menu_close}" Click="Button_Close_Click" HorizontalAlignment="Stretch"/>
+            <Grid Margin="1,4,1,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ComboBox x:Name="CB_Font" Grid.Column="0" Style="{StaticResource PanelComboBox}" BorderThickness="0"
+                          SelectionChanged="CB_Font_SelectionChanged" IsTextSearchEnabled="True"/>
+                <Button Grid.Column="1" Style="{StaticResource PanelChip}" Command="DecreaseIndentation" ToolTip="{StaticResource tooltip_decrease_indent}">
+                    <Image Source="Resources/IndentDecrease.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Grid.Column="2" Style="{StaticResource PanelChip}" Command="IncreaseIndentation" ToolTip="{StaticResource tooltip_increase_indent}">
+                    <Image Source="Resources/IndentIncrease.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Grid.Column="3" Style="{StaticResource PanelChip}" ToolTip="{StaticResource tooltip_decrease_size}" Click="DecreaseSize">
+                    <Image Source="Resources/SizeDecrease.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Grid.Column="4" Style="{StaticResource PanelChip}" ToolTip="{StaticResource tooltip_increase_size}" Click="IncreaseSize">
+                    <Image Source="Resources/SizeIncrease.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+            </Grid>
+
+            <TextBlock Style="{StaticResource PanelCaption}" Text="{StaticResource panel_caption_paragraph}"/>
+            <UniformGrid Columns="7">
+                <Button Style="{StaticResource PanelChip}" Command="ToggleBullets" ToolTip="{StaticResource tooltip_bullets}">
+                    <Image Source="Resources/Bullets.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" Command="ToggleNumbering" ToolTip="{StaticResource tooltip_numbering}">
+                    <Image Source="Resources/Numbering.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" Command="AlignLeft" ToolTip="{StaticResource tooltip_align_left}">
+                    <Image Source="Resources/AlignLeft.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" Command="AlignCenter" ToolTip="{StaticResource tooltip_align_center}">
+                    <Image Source="Resources/AlignCenter.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" Command="AlignRight" ToolTip="{StaticResource tooltip_align_right}">
+                    <Image Source="Resources/AlignRight.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" Command="AlignJustify" ToolTip="{StaticResource tooltip_align_justify}">
+                    <Image Source="Resources/AlignJustify.ico" Width="15" Height="15" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Button>
+                <Button Style="{StaticResource PanelChip}" ToolTip="{StaticResource tooltip_md_switch}" Click="SwitchToMarkdown">
+                    <TextBlock Text="MD" FontFamily="{StaticResource UiFont}" FontSize="10" FontWeight="SemiBold"/>
+                </Button>
+            </UniformGrid>
+        </StackPanel>
+
+        <!-- ============ markdown syntax controls ============ -->
+        <StackPanel x:Name="Grid_Md" Visibility="Collapsed">
+            <TextBlock Style="{StaticResource PanelCaption}" Text="{StaticResource panel_caption_markdown}"/>
+            <UniformGrid Columns="4" Margin="0,1">
+                <Button Style="{StaticResource PanelTextChip}" Content="{StaticResource md_heading}" Click="MdHeading" ToolTip="{StaticResource tooltip_md_heading}"/>
+                <Button Style="{StaticResource PanelTextChip}" Content="{StaticResource md_bold}" Click="MdBold" ToolTip="{StaticResource tooltip_bold}"/>
+                <Button Style="{StaticResource PanelTextChip}" Content="{StaticResource md_italic}" Click="MdItalic" ToolTip="{StaticResource tooltip_italic}"/>
+                <Button Style="{StaticResource PanelTextChip}" Content="{StaticResource md_strike}" Click="MdStrike" ToolTip="{StaticResource tooltip_strikethrough}"/>
+                <Button Style="{StaticResource PanelTextChip}" Content="{StaticResource md_code}" Click="MdCode" ToolTip="{StaticResource tooltip_md_code}"/>
+                <Button Style="{StaticResource PanelTextChip}" Content="{StaticResource md_quote}" Click="MdQuote" ToolTip="{StaticResource tooltip_md_quote}"/>
+                <Button Style="{StaticResource PanelTextChip}" Content="{StaticResource md_list}" Click="MdList" ToolTip="{StaticResource tooltip_md_list}"/>
+                <Button Style="{StaticResource PanelTextChip}" Content="{StaticResource md_task}" Click="MdTask" ToolTip="{StaticResource tooltip_md_task}"/>
+                <Button Style="{StaticResource PanelTextChip}" Content="{StaticResource md_table}" Click="MdTable" ToolTip="{StaticResource tooltip_md_table}"/>
+                <Button Style="{StaticResource PanelTextChip}" Content="{StaticResource md_codeblock}" Click="MdCodeBlock" ToolTip="{StaticResource tooltip_md_codeblock}"/>
+                <Button Style="{StaticResource PanelTextChip}" Content="{StaticResource md_link}" Click="MdLink" ToolTip="{StaticResource tooltip_md_link}"/>
+                <Button Style="{StaticResource PanelTextChip}" Content="{StaticResource md_preview}" Click="SwitchToPreview" ToolTip="{StaticResource tooltip_md_preview}"/>
+            </UniformGrid>
+        </StackPanel>
+
+        <Border Style="{StaticResource PanelDivider}"/>
+
+        <!-- ============ note actions ============ -->
+        <UniformGrid Columns="3">
+            <Button Style="{StaticResource PanelFooterButton}" Content="{StaticResource menu_newnote}" Click="Button_NewNote_Click"/>
+            <Button Style="{StaticResource PanelFooterButton}" Content="{StaticResource menu_opennote}" Click="Button_OpenNote_Click"/>
+            <Button Style="{StaticResource PanelFooterButton}" Content="{StaticResource menu_close}" Click="Button_Close_Click"/>
         </UniformGrid>
-        <UniformGrid Grid.Column="0" Grid.Row="6" Grid.ColumnSpan="7" Grid.RowSpan="1" Rows="1">
-            <Button Content="{StaticResource menu_options}" Click="Button_Options_Click" HorizontalAlignment="Stretch"/>
-            <Button Content="{StaticResource menu_exit}" Click="Button_Exit_Click" HorizontalAlignment="Stretch"/>
+        <UniformGrid Columns="2" Margin="0,1,0,0">
+            <Button Style="{StaticResource PanelFooterButton}" Content="{StaticResource menu_options}" Click="Button_Options_Click"/>
+            <Button Style="{StaticResource PanelFooterButton}" Content="{StaticResource menu_exit}" Click="Button_Exit_Click"/>
         </UniformGrid>
-    </Grid>
+    </StackPanel>
 </l:RoundedWindow>

@@ -4,11 +4,13 @@
         xmlns:wtk="http://schemas.xceed.com/wpf/xaml/toolkit"
         xmlns:l="clr-namespace:DesktopNote"
         Title="{StaticResource menu_options}" ResizeMode="NoResize" FontSize="10"
-        SizeToContent="WidthAndHeight" Loaded="Window_Loaded">
+        SizeToContent="WidthAndHeight" Loaded="Window_Loaded"
+        Background="{DynamicResource Panel.Bg}" CornerRadius="10"
+        FontFamily="{StaticResource UiFont}" Foreground="{DynamicResource Panel.Text}">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -16,50 +18,30 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <Grid.Resources>
-            <Style TargetType="Button" BasedOn="{StaticResource ContentControlBaseStyle}">
-                <Setter Property="Margin" Value="4 0"/>
-                <Style.Triggers>
-                    <Trigger Property="IsPressed" Value="True">
-                        <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}"/>
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
-            <Style TargetType="ContentControl" BasedOn="{StaticResource ContentControlBaseStyle}">
-                <Setter Property="Margin" Value="4"/>
-                <Setter Property="Padding" Value="0"/>
-                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                <Setter Property="VerticalContentAlignment" Value="Center"/>
-            </Style>
-        </Grid.Resources>
 
-        <TextBlock Grid.Row="0" Grid.Column="0" Text="{StaticResource label_content_path}" VerticalAlignment="Center" Margin="4 2"/>
-        <ContentControl Grid.Row="0" Grid.Column="1" Height="20">
-            <TextBox  x:Name="TB_SavePath" IsReadOnly="True" Cursor="Hand" BorderThickness="0" VerticalContentAlignment="Center"
-                      Height="{Binding ActualHeight, Mode=OneWay, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type ContentControl}}}"
-                      PreviewMouseDoubleClick="TB_SavePath_PreviewMouseDoubleClick"/>
-        </ContentControl>
-        
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="{StaticResource label_content_path_txt}" VerticalAlignment="Center" Margin="4 2"/>
-        <ContentControl Grid.Row="1" Grid.Column="1" Height="20">
-            <TextBox x:Name="TB_SavePathTxt" IsReadOnly="True" BorderThickness="0" VerticalContentAlignment="Center" IsEnabled="False"
-                     Height="{Binding ActualHeight, Mode=OneWay, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type ContentControl}}}"/>
-        </ContentControl>
-        
-        <TextBlock Grid.Row="2" Grid.Column="0" Text="{StaticResource label_undock_delay}" VerticalAlignment="Center" Margin="4 2"/>
-        <ContentControl Grid.Row="2" Grid.Column="1" Height="20">
-            <wtk:IntegerUpDown x:Name="IUD_UndockDelay" BorderThickness="0" VerticalContentAlignment="Center"
-                     Height="{Binding ActualHeight, Mode=OneWay, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type ContentControl}}}"/>
-        </ContentControl>
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="{StaticResource label_content_path}" VerticalAlignment="Center" Margin="2,0,10,0"/>
+        <TextBox x:Name="TB_SavePath" Grid.Row="0" Grid.Column="1" Style="{StaticResource PanelTextBox}" Width="260"
+                 IsReadOnly="True" Cursor="Hand" PreviewMouseDoubleClick="TB_SavePath_PreviewMouseDoubleClick"/>
 
-        <StackPanel Grid.Row="3">
-            <CheckBox x:Name="CB_AutoStart" Margin="4 2" Content="{StaticResource menu_auto_start}" Click="CB_AutoStart_Click" VerticalAlignment="Center"/>
-            <CheckBox x:Name="CB_AutoDock" Margin="4 2" Content="{StaticResource menu_auto_dock}" Click="CB_AutoDock_Click" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="{StaticResource label_content_path_txt}" VerticalAlignment="Center" Margin="2,6,10,0"/>
+        <TextBox x:Name="TB_SavePathTxt" Grid.Row="1" Grid.Column="1" Style="{StaticResource PanelTextBox}" Width="260"
+                 IsReadOnly="True" IsEnabled="False" Margin="0,6,0,0"/>
+
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="{StaticResource label_undock_delay}" VerticalAlignment="Center" Margin="2,6,10,0"/>
+        <Border Grid.Row="2" Grid.Column="1" Background="{DynamicResource Panel.Field}" CornerRadius="7"
+                Padding="7,0" Margin="0,6,0,0" Height="26" SnapsToDevicePixels="True">
+            <wtk:IntegerUpDown x:Name="IUD_UndockDelay" BorderThickness="0" Background="Transparent"
+                               Foreground="{DynamicResource Panel.Text}" VerticalContentAlignment="Center"/>
+        </Border>
+
+        <StackPanel Grid.Row="3" Margin="0,8,0,0">
+            <CheckBox x:Name="CB_AutoStart" Margin="2,2" Content="{StaticResource menu_auto_start}" Click="CB_AutoStart_Click" VerticalAlignment="Center"/>
+            <CheckBox x:Name="CB_AutoDock" Margin="2,2" Content="{StaticResource menu_auto_dock}" Click="CB_AutoDock_Click" VerticalAlignment="Center"/>
         </StackPanel>
-        <UniformGrid Grid.Row="3" Grid.Column="1" Rows="1" Margin="0 4">
-            <Button Content="{StaticResource menu_reset_formats}" Click="Button_ResetFormats_Click" VerticalAlignment="Bottom"/>
-            <Button Content="{StaticResource menu_reset_settings}" Click="Button_ResetSet_Click" VerticalAlignment="Bottom"/>
-            <Button Content="{StaticResource menu_about}" Click="Button_About_Click" VerticalAlignment="Bottom"/>
+        <UniformGrid Grid.Row="3" Grid.Column="1" Columns="3" Margin="0,8,0,0" VerticalAlignment="Bottom">
+            <Button Style="{StaticResource PanelFooterButton}" Content="{StaticResource menu_reset_formats}" Click="Button_ResetFormats_Click"/>
+            <Button Style="{StaticResource PanelFooterButton}" Content="{StaticResource menu_reset_settings}" Click="Button_ResetSet_Click"/>
+            <Button Style="{StaticResource PanelFooterButton}" Content="{StaticResource menu_about}" Click="Button_About_Click"/>
         </UniformGrid>
     </Grid>
 </l:RoundedWindow>

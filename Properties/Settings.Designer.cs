@@ -47,5 +47,70 @@ namespace DesktopNote.Properties {
                 this["UpgradeFlag"] = value;
             }
         }
+
+        /// <summary>
+        /// Known group names, in display order. The index in this list also picks the group colour.
+        /// </summary>
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("<?xml version=\"1.0\" encoding=\"utf-16\"?>\r\n<ArrayOfString xmlns:xsi=\"http://www.w3." +
+            "org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" />")]
+        public global::System.Collections.Specialized.StringCollection GroupList {
+            get {
+                return ((global::System.Collections.Specialized.StringCollection)(this["GroupList"]));
+            }
+            set {
+                this["GroupList"] = value;
+            }
+        }
+
+        /// <summary>
+        /// Groups that are currently collapsed into a stack.
+        /// </summary>
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("<?xml version=\"1.0\" encoding=\"utf-16\"?>\r\n<ArrayOfString xmlns:xsi=\"http://www.w3." +
+            "org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" />")]
+        public global::System.Collections.Specialized.StringCollection StackedGroups {
+            get {
+                return ((global::System.Collections.Specialized.StringCollection)(this["StackedGroups"]));
+            }
+            set {
+                this["StackedGroups"] = value;
+            }
+        }
+
+        /// <summary>
+        /// Top-left corner of every stack, one "group|x|y" entry per stacked group.
+        /// </summary>
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("<?xml version=\"1.0\" encoding=\"utf-16\"?>\r\n<ArrayOfString xmlns:xsi=\"http://www.w3." +
+            "org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" />")]
+        public global::System.Collections.Specialized.StringCollection GroupAnchors {
+            get {
+                return ((global::System.Collections.Specialized.StringCollection)(this["GroupAnchors"]));
+            }
+            set {
+                this["GroupAnchors"] = value;
+            }
+        }
+
+        /// <summary>
+        /// Screen edge every stack is pinned to, one "group|side" entry per group. The side is the
+        /// DockStatus value; a group without an entry is not pinned.
+        /// </summary>
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("<?xml version=\"1.0\" encoding=\"utf-16\"?>\r\n<ArrayOfString xmlns:xsi=\"http://www.w3." +
+            "org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" />")]
+        public global::System.Collections.Specialized.StringCollection DockedGroups {
+            get {
+                return ((global::System.Collections.Specialized.StringCollection)(this["DockedGroups"]));
+            }
+            set {
+                this["DockedGroups"] = value;
+            }
+        }
     }
 }

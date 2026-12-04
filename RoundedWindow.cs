@@ -169,6 +169,12 @@ namespace DesktopNote
         /// </summary>
         internal Grid BackgroundGrid { get; set; }
 
+        //A FadeOut has to finish on the dispatcher thread. Task.Run + Hide() looks
+        //equivalent but throws a thread-affinity exception, leaving the panel stuck
+        //open. The generation token also lets FadeIn cancel a pending FadeOut.
+        private bool _isFadingOut;
+        private int _fadeGeneration;
+
         public override void OnApplyTemplate()
         {
             base.OnApplyTemplate();
@@ -253,55 +259,80 @@ namespace DesktopNote
         /// </summary>
         public void FadeIn(double left = double.NaN, double top = double.NaN)
         {
+            //If the user reopens the palette while it is fading out, cancel the
+            //pending Hide/Close and restart the entrance animation cleanly.
+            bool restartFade = _isFadingOut || Opacity < 0.001;
+            _isFadingOut = false;
+            _fadeGeneration++;
+
+            if (restartFade) {
+                BeginAnimation(OpacityProperty, null);
+                Opacity = 0d;
+            }
+
             if (!IsLoaded) base.Show();//how to call something similar to initializecomponent?
-            
-            //compute mouse position or set to existing values
-            Point newpos, realpos;
-            double currscrnW = App.CurrScrnRect.Right;
-            double currscrnH = App.CurrScrnRect.Bottom;
+
+            //SizeToContent windows only report a real size after a layout pass, and the clamp
+            //below is meaningless with an ActualWidth/Height of 0.
+            UpdateLayout();
+            var w = ActualWidth;
+            var h = ActualHeight;
+            if (w <= 0 || h <= 0) {
+                Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                w = DesiredSize.Width;
+                h = DesiredSize.Height;
+            }
+
+            var source = PresentationSource.FromVisual(this);
+            var fromDevice = source?.CompositionTarget?.TransformFromDevice;
+            var toDevice = source?.CompositionTarget?.TransformToDevice;
+            Point realpos;
+            double originX = 0d, originY = 0d;
+
             if (left.Equals(double.NaN) || top.Equals(double.NaN))//nan==nan returns false.
             {
-                //get the physical pixel-based position.
-                //this doesn't work when mouse is outside of mainwindow(?)
-                newpos = PointToScreen(Mouse.GetPosition(this));
-                //convert to the actual position considering the DPI settings etc.
-                realpos = PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice.Transform(newpos);
+                //read the cursor from win32 instead of WPF: this window may be hidden, in which
+                //case Mouse.GetPosition(this) is relative to a window that is not on screen.
+                WinAPI.POINT cursor;
+                if (!WinAPI.TryGetCursorPos(out cursor)) {
+                    var center = ToDevice(toDevice, new Point(Left + w / 2, Top + h / 2));
+                    cursor = new WinAPI.POINT { X = (int)center.X, Y = (int)center.Y };
+                }
 
-                //make sure the window is displayed inside the screens.
-                double originX, originY;
-                if (currscrnW - realpos.X > ActualWidth)
-                    originX = 0d;
-                else
-                {
-                    originX = 1d;
-                    realpos.X -= ActualWidth;
-                }
-                if (currscrnH - realpos.Y > ActualHeight)
-                    originY = 0d;
-                else
-                {
-                    originY = 1d;
-                    realpos.Y -= ActualHeight;
-                }
+                var work = WinAPI.GetWorkAreaAt(cursor);
+                //work area corners in device-independent units
+                var workTopLeft = ToDip(fromDevice, new Point(work.Left, work.Top));
+                var workBottomRight = ToDip(fromDevice, new Point(work.Right, work.Bottom));
+                realpos = ToDip(fromDevice, new Point(cursor.X, cursor.Y));
+
+                //prefer growing right/down from the cursor; flip to the other side when the
+                //panel would not fit, so it stays near the pointer instead of jumping away
+                if (realpos.X + w > workBottomRight.X) { originX = 1d; realpos.X -= w; }
+                if (realpos.Y + h > workBottomRight.Y) { originY = 1d; realpos.Y -= h; }
+
+                realpos.X = Clamp(realpos.X, workTopLeft.X, workBottomRight.X - w);
+                realpos.Y = Clamp(realpos.Y, workTopLeft.Y, workBottomRight.Y - h);
                 RenderTransformOrigin_BG = new Point(originX, originY);
             }
             else
             {
-                //make sure the window is displayed inside the screens.
-                if (left < 0d) left = 0d;
-                if (top < 0d) top = 0d;
-                if (left + ActualWidth > currscrnW)
-                    left = currscrnW - ActualWidth;
-                if (top + ActualHeight > currscrnH)
-                    top = currscrnH - ActualHeight;
-                realpos = new Point(left, top);
+                //the requested position is in DIP, but the monitor lookup needs physical pixels
+                var devicePos = ToDevice(toDevice, new Point(left, top));
+                var work = WinAPI.GetWorkAreaAt(new WinAPI.POINT { X = (int)devicePos.X, Y = (int)devicePos.Y });
+                var workTopLeft = ToDip(fromDevice, new Point(work.Left, work.Top));
+                var workBottomRight = ToDip(fromDevice, new Point(work.Right, work.Bottom));
+
+                realpos = new Point(
+                    Clamp(left, workTopLeft.X, workBottomRight.X - w),
+                    Clamp(top, workTopLeft.Y, workBottomRight.Y - h));
             }
 
-            if (Opacity == 0)
+            if (restartFade)
             {
                 Left = realpos.X;
                 Top = realpos.Y;
-                base.Show();
+                if (!IsVisible) base.Show();
+                Opacity = 0d;
                 RaiseEvent(new RoutedEventArgs(FadingInEvent));
             }
             else
@@ -314,23 +345,55 @@ namespace DesktopNote
                 BeginAnimation(TopProperty, anim_move_y);
             }
         }
+
+        private static Point ToDip(System.Windows.Media.Matrix? fromDevice, Point devicePoint)
+            => fromDevice.HasValue ? fromDevice.Value.Transform(devicePoint) : devicePoint;
+
+        private static Point ToDevice(System.Windows.Media.Matrix? toDevice, Point dipPoint)
+            => toDevice.HasValue ? toDevice.Value.Transform(dipPoint) : dipPoint;
+
+        /// <summary>
+        /// Clamp into [min,max]. When the range is inverted (the window is larger than the
+        /// screen) the low bound wins, so the top/left edge stays reachable.
+        /// </summary>
+        private static double Clamp(double value, double min, double max)
+        {
+            if (max < min) return min;
+            if (value < min) return min;
+            if (value > max) return max;
+            return value;
+        }
+
         /// <summary>
         /// Fade out the window. This ignores the CloseBehavior setting.
         /// </summary>
         /// <param name="closeafterfade">Set to true to close the window after. Otherwise it is only hidden.</param>
         public async Task FadeOut(bool closeafterfade = false)
         {
-            if (IsLoaded)//without this it will crash at the below line.
-            {
+            if (!IsLoaded || !IsVisible || _isFadingOut) return;
+
+            _isFadingOut = true;
+            int generation = ++_fadeGeneration;
+            try {
                 RaiseEvent(new RoutedEventArgs(FadingOutEvent));
-                //need to be longer than the fading animation otherwise the window will flash when Show() is called.
-                await Task.Run(() => System.Threading.Thread.Sleep(250));
+
+                //Must stay on the dispatcher thread. Task.Run(...Sleep(...)) used to
+                //resume on a thread-pool thread and Hide()/Close() then threw because
+                //WPF owns the window. Task.Delay captures the UI synchronization context.
+                await Task.Delay(250);
+
+                //FadeIn was called while the fade-out was in flight; keep it open.
+                if (generation != _fadeGeneration) return;
+
                 if (closeafterfade)
                 {
                     CloseBehavior = CloseBehaviors.Close;
                     Close();
                 }
                 else Hide();
+            }
+            finally {
+                if (generation == _fadeGeneration) _isFadingOut = false;
             }
         }
 

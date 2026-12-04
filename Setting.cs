@@ -17,6 +17,13 @@ namespace DesktopNote
         internal const string ContentBeginMark = "-----CONTENTS_BEGIN-----";
         internal const string SettingEndMark = "-----SETTINGS_END-----";
         internal const string ContentEndMark = "-----CONTENTS_END-----";
+        /// <summary>
+        /// Marks a plain-text (markdown) content section. Rich content sections start
+        /// with the XamlPackage zip signature instead, so the two are easy to tell apart.
+        /// </summary>
+        internal const string MarkdownMark = "-----MARKDOWN-----";
+
+        internal enum NoteFormat { Rich, Markdown }
         private const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
         public event PropertyChangedEventHandler PropertyChanged;
 
@@ -183,6 +190,53 @@ namespace DesktopNote
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PaperColor)));
             }
         }
+
+
+        private NoteFormat format = NoteFormat.Rich;
+        [NoteSetting]
+        internal NoteFormat Format
+        {
+            get => format;
+            set {
+                if (format == value) return;
+                format = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Format)));
+            }
+        }
+
+
+        private string group = string.Empty;
+        /// <summary>
+        /// Name of the group this note belongs to. Empty means the note is not grouped.
+        /// </summary>
+        [NoteSetting]
+        internal string Group
+        {
+            get => group;
+            set {
+                value = value ?? string.Empty;
+                if (group == value) return;
+                group = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Group)));
+            }
+        }
+
+
+        private int stackIndex;
+        /// <summary>
+        /// Slot of this note inside its stack. 0 is the back of the pile, the highest index is
+        /// the note that is fully visible at the front.
+        /// </summary>
+        [NoteSetting]
+        internal int StackIndex
+        {
+            get => stackIndex;
+            set {
+                if (stackIndex == value) return;
+                stackIndex = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StackIndex)));
+            }
+        }
         #endregion
 
         /// <summary>
@@ -203,8 +257,8 @@ namespace DesktopNote
                 FontColor = refSetting.FontColor;
                 BackColor = refSetting.BackColor;
                 PaperColor = refSetting.PaperColor;
-            }
-            else Reset();
+                Format = refSetting.Format;
+            }            else Reset();
         }
 
         internal static void Upgrade()
@@ -233,6 +287,9 @@ namespace DesktopNote
             FontColor = (Color)ColorConverter.ConvertFromString("#FF000000");
             BackColor = (Color)ColorConverter.ConvertFromString("#00FFFFFF");
             PaperColor = (Color)ColorConverter.ConvertFromString("#FFFFF7C5");
+            Format = NoteFormat.Rich;
+            Group = string.Empty;
+            StackIndex = 0;
         }
 
         internal string Serialize()
@@ -263,6 +320,7 @@ namespace DesktopNote
                         break;
                     case nameof(DockedTo):
                     case nameof(UndockDelay):
+                    case nameof(StackIndex):
                         info.SetValue(this, int.Parse(ele.Value));
                         break;
                     case nameof(FontColor):
@@ -271,8 +329,14 @@ namespace DesktopNote
                         info.SetValue(this, ColorConverter.ConvertFromString(ele.Value));
                         break;
                     case nameof(Font):
+                    case nameof(Group):
                         info.SetValue(this, ele.Value);
                         break;
+                    case nameof(Format): {
+                            NoteFormat fmt;
+                            info.SetValue(this, Enum.TryParse(ele.Value, true, out fmt) ? fmt : NoteFormat.Rich);
+                            break;
+                        }
                 }
             }
         }

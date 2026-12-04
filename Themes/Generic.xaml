@@ -97,7 +97,7 @@
             </Grid.RenderTransform>
             
             <!--挖空shadow layer-->
-            <Rectangle Margin="10" RadiusX="{TemplateBinding CornerRadius}" RadiusY="{TemplateBinding CornerRadius}" Fill="Black">
+            <Rectangle Margin="10" RadiusX="{TemplateBinding CornerRadius}" RadiusY="{TemplateBinding CornerRadius}" Fill="Black" Opacity="0.3">
                 <Rectangle.Effect>
                     <DropShadowEffect ShadowDepth="0" BlurRadius="8"/>
                 </Rectangle.Effect>
@@ -132,8 +132,14 @@
             <!--background-->
             <Rectangle Margin="10" RadiusX="{TemplateBinding CornerRadius}" RadiusY="{TemplateBinding CornerRadius}" Fill="{TemplateBinding Background}"/>
 
+            <!--hairline: keeps the panel edge crisp on light backgrounds-->
+            <Rectangle Margin="10.5" RadiusX="{TemplateBinding CornerRadius}" RadiusY="{TemplateBinding CornerRadius}"
+                       Fill="Transparent" Stroke="{DynamicResource Panel.Stroke}" StrokeThickness="1" SnapsToDevicePixels="True"/>
+
             <!--window title-->
-            <TextBlock Margin="20,15,0,0" Text="{TemplateBinding Title}" Foreground="Gray" FontSize="10" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+            <TextBlock Margin="20,14,0,0" Text="{TemplateBinding Title}" Foreground="{DynamicResource Panel.Text}"
+                       FontFamily="{DynamicResource UiFont}" FontSize="11" FontWeight="SemiBold"
+                       HorizontalAlignment="Left" VerticalAlignment="Top"/>
 
             <!--the close button-->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">

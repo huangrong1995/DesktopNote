@@ -32,17 +32,41 @@ namespace DesktopNote
         {
             MainWin = mainwin;
             RTB_Main = mainwin.RTB_Main;
+            ApplyFormatMode();
         }
 
         private void FB1_Loaded(object sender, RoutedEventArgs e)
         {
-            //remove margin in ColorPicker for better looks
-            var cp = (Xceed.Wpf.Toolkit.ColorPicker)CP_Paper.Content;
-            ((Grid)((ContentControl)cp.Template.FindName("PART_ColorPickerToggleButton", cp)).Content).Margin = new Thickness(0);
-            cp = (Xceed.Wpf.Toolkit.ColorPicker)CP_Font.Content;
-            ((Grid)((ContentControl)cp.Template.FindName("PART_ColorPickerToggleButton", cp)).Content).Margin = new Thickness(0);
-            cp = (Xceed.Wpf.Toolkit.ColorPicker)CP_Back.Content;
-            ((Grid)((ContentControl)cp.Template.FindName("PART_ColorPickerToggleButton", cp)).Content).Margin = new Thickness(0);
+            //the stock template keeps an 18px inner margin; a compact palette needs less
+            var presenter = Template.FindName("WindowContent", this) as ContentPresenter;
+            if (presenter != null) presenter.Margin = new Thickness(14, 10, 14, 12);
+
+            //remove the inner margin of the color swatches so they fill their slot
+            FlattenColorPicker(CP_Paper);
+            FlattenColorPicker(CP_Font);
+            FlattenColorPicker(CP_Back);
+        }
+
+        /// <summary>
+        /// Trims the padding of the color picker toggle button. The template part is only
+        /// available after the picker's own template has been applied, so everything here
+        /// is optional and must never throw (this runs inside the Loaded event).
+        /// </summary>
+        private static void FlattenColorPicker(ContentControl host)
+        {
+            try {
+                var cp = host?.Content as Xceed.Wpf.Toolkit.ColorPicker;
+                if (cp == null) return;
+                cp.ApplyTemplate();
+                if (cp.Template == null) return;
+
+                var toggle = cp.Template.FindName("PART_ColorPickerToggleButton", cp) as ContentControl;
+                var grid = toggle?.Content as Grid;
+                if (grid != null) grid.Margin = new Thickness(0);
+            }
+            catch (Exception ex) {
+                System.Diagnostics.Debug.Print("color picker layout: " + ex.Message);
+            }
         }
 
         private void FB1_FadingIn(object sender, RoutedEventArgs e)
@@ -57,10 +81,13 @@ namespace DesktopNote
         internal void LoadValues()
         {
             WinAPI.BringToTop(this);
+            ApplyFormatMode();
             //load filename
             WTB_FileName.Text = MainWin.CurrentSetting.Doc_FileName;
             //load paper color
             ((Xceed.Wpf.Toolkit.ColorPicker)CP_Paper.Content).SelectedColor = MainWin.CurrentSetting.PaperColor;
+
+            if (MainWin.CurrentSetting.Format == Setting.NoteFormat.Markdown) return;   //markdown has no rich formatting
 
             if (!RTB_Main.Selection.IsEmpty) {
                 //load font
@@ -95,7 +122,10 @@ namespace DesktopNote
         private void ColorChange(object sender, RoutedPropertyChangedEventArgs<Color?> e)
         {
             if (e.NewValue.HasValue && sender is Xceed.Wpf.Toolkit.ColorPicker cp && cp.IsOpen) {
-                switch (((ContentControl)cp.Parent).Name) {
+                var which = ((ContentControl)cp.Parent).Name;
+                //in markdown mode only the paper color makes sense
+                if (MainWin.CurrentSetting.Format == Setting.NoteFormat.Markdown && which != "CP_Paper") return;
+                switch (which) {
                     case "CP_Font":
                         if (!RTB_Main.Selection.IsEmpty) //only change selected
                             RTB_Main.Selection.ApplyPropertyValue(TextElement.ForegroundProperty, new SolidColorBrush(e.NewValue.Value));
@@ -116,7 +146,6 @@ namespace DesktopNote
                         }
                         break;
                     case "CP_Paper":
-                        MainWin.Rec_BG.Fill = new SolidColorBrush(e.NewValue.Value);
                         MainWin.CurrentSetting.PaperColor = e.NewValue.Value;
                         break;
                 }
@@ -198,6 +227,46 @@ namespace DesktopNote
             win.FadeIn();
         }
 
+        #endregion
+
+        #region Markdown palette
+        /// <summary>
+        /// Shows the rich-text palette or the markdown syntax palette depending on the note format.
+        /// </summary>
+        internal void ApplyFormatMode()
+        {
+            if (MainWin == null) return;
+            var isMd = MainWin.CurrentSetting.Format == Setting.NoteFormat.Markdown;
+            Grid_Rich.Visibility = isMd ? Visibility.Collapsed : Visibility.Visible;
+            Grid_Md.Visibility = isMd ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private static string Res(string key) => App.Res[key] as string;
+
+        private void MdBold(object sender, RoutedEventArgs e) => MainWin.MdWrapSelection("**", "**", Res("md_bold"));
+        private void MdItalic(object sender, RoutedEventArgs e) => MainWin.MdWrapSelection("*", "*", Res("md_italic"));
+        private void MdStrike(object sender, RoutedEventArgs e) => MainWin.MdWrapSelection("~~", "~~", Res("md_strike"));
+        private void MdCode(object sender, RoutedEventArgs e) => MainWin.MdWrapSelection("`", "`", Res("md_code_ph"));
+        private void MdLink(object sender, RoutedEventArgs e) => MainWin.MdWrapSelection("[", "](https://)", Res("md_link_ph"));
+        private void MdHeading(object sender, RoutedEventArgs e) => MainWin.MdPrefixSelectedLines("# ");
+        private void MdQuote(object sender, RoutedEventArgs e) => MainWin.MdPrefixSelectedLines("> ");
+        private void MdList(object sender, RoutedEventArgs e) => MainWin.MdPrefixSelectedLines("- ");
+        private void MdTask(object sender, RoutedEventArgs e) => MainWin.MdPrefixSelectedLines("- [ ] ");
+        private void MdCodeBlock(object sender, RoutedEventArgs e) => MainWin.MdInsertCodeBlock();
+        private void MdTable(object sender, RoutedEventArgs e)
+            => MainWin.MdInsertSnippet("| " + Res("md_table_col") + " 1 | " + Res("md_table_col") + " 2 |\n| --- | --- |\n|  |  |\n");
+
+        private void SwitchToPreview(object sender, RoutedEventArgs e)
+        {
+            FadeOut();
+            MainWin.ShowMarkdownPreview();
+        }
+
+        private void SwitchToMarkdown(object sender, RoutedEventArgs e)
+        {
+            FadeOut();
+            if (MainWin.CurrentSetting.Format != Setting.NoteFormat.Markdown) MainWin.ToggleFormat();
+        }
         #endregion
 
         private void CB_Font_SelectionChanged(object sender, SelectionChangedEventArgs e)

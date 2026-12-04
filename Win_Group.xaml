@@ -1,0 +1,74 @@
+﻿<l:RoundedWindow x:Class="DesktopNote.Win_Group"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:DesktopNote"
+        Title="{StaticResource group_caption}" FontSize="10" ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight" CloseBehavior="FadeOutAndHide" ShowInTaskbar="False"
+        Topmost="True" ButtonCloseVisible="False" CornerRadius="10" UseLayoutRounding="True"
+        Background="{DynamicResource Panel.Bg}" FontFamily="{StaticResource UiFont}"
+        Foreground="{DynamicResource Panel.Text}" Loaded="Window_Loaded">
+    <l:RoundedWindow.Resources>
+        <!-- the shared chip centres its content, which would glue the note count to the name -->
+        <Style x:Key="GroupRowButton" TargetType="{x:Type Button}" BasedOn="{StaticResource PanelFooterButton}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                CornerRadius="{StaticResource Radius.Control}"
+                                Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Panel.Hover}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Panel.Text}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Panel.Active}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </l:RoundedWindow.Resources>
+    <StackPanel Width="232">
+        <TextBlock Style="{StaticResource PanelCaption}" Text="{StaticResource group_caption}" Margin="2,0,2,4"/>
+
+        <!-- one row per group, built in code so the counts and the current group stay in sync -->
+        <StackPanel x:Name="SP_Groups"/>
+        <TextBlock x:Name="TB_Empty" Style="{StaticResource PanelCaption}" Text="{StaticResource group_empty}"
+                   Margin="2,2,2,4" Visibility="Collapsed"/>
+
+        <Grid Margin="1,6,1,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="TB_NewGroup" Grid.Column="0" Style="{StaticResource PanelTextBox}" Margin="0,0,3,0"
+                     KeyDown="TB_NewGroup_KeyDown"/>
+            <Button x:Name="Btn_NewGroup" Grid.Column="1" Style="{StaticResource PanelTextChip}"
+                    Content="{StaticResource group_new}" Click="Btn_NewGroup_Click"/>
+        </Grid>
+
+        <Border Style="{StaticResource PanelDivider}"/>
+        <TextBlock Style="{StaticResource PanelCaption}" Text="{StaticResource group_caption_stack}"/>
+
+        <UniformGrid Columns="2" Margin="0,2,0,0">
+            <Button x:Name="Btn_Stack" Style="{StaticResource PanelFooterButton}" Click="Btn_Stack_Click"/>
+            <Button x:Name="Btn_NewNote" Style="{StaticResource PanelFooterButton}"
+                    Content="{StaticResource group_new_note}" Click="Btn_NewNote_Click"/>
+        </UniformGrid>
+        <UniformGrid Columns="2" Margin="0,2,0,0">
+            <Button x:Name="Btn_Front" Style="{StaticResource PanelFooterButton}"
+                    Content="{StaticResource group_front}" Click="Btn_Front_Click"/>
+            <Button x:Name="Btn_Leave" Style="{StaticResource PanelFooterButton}"
+                    Content="{StaticResource group_leave}" Click="Btn_Leave_Click"/>
+        </UniformGrid>
+    </StackPanel>
+</l:RoundedWindow>

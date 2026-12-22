@@ -156,6 +156,12 @@ namespace DesktopNote
             }
             Res = Current.Resources;
 
+            //migrate settings from a previous version BEFORE the note list is read.
+            //Upgrade() used to run in Win_Main_Loaded, i.e. only after a window existed: with a bumped
+            //assembly version the new settings folder starts empty, so no window was created, the old
+            //NoteList was never merged, and quitting rewrote NoteList from the open windows only.
+            Setting.Upgrade();
+
             //load notes
             foreach (var path in Setting.NoteList.Cast<string>().ToArray()) {
                 try {
